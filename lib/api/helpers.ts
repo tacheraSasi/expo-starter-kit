@@ -196,12 +196,14 @@ export function handleError(error: any, defaultMessage: string): Error {
         "Auth error in handleError, signing out and redirecting to login:",
         errorMessage,
       );
-      // Dynamic import to avoid circular dependency issues
+      // Dynamic imports to avoid circular dependency issues. The redirect
+      // itself is throttled: every failing call used to fire its own
+      // router.replace, which remounts the login screen when it is already
+      // showing and chains navigation updates into
+      // "Maximum update depth exceeded".
       import("./authToken").then(({ clearCache }) => {
         clearCache().then(() => {
-          import("expo-router").then(({ router }) => {
-            router.replace("/(auth)/login");
-          });
+          import("./config").then(({ redirectToLogin }) => redirectToLogin());
         });
       });
       return new Error("Session expired. Please log in again.");
