@@ -1,10 +1,12 @@
-import { Stack } from "expo-router";
+import { Stack, usePathname } from "expo-router";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 export { ErrorBoundary } from "@/components/ErrorBoundary";
 import { LogBox } from "react-native";
+import { useEffect } from "react";
 import { Toaster, YoooProvider } from "yooo-native";
 import { SessionProvider } from "../context/ctx";
 import { ThemeProvider, useTheme } from "../context/ThemeProvider";
+import { setCurrentRoutePath } from "@/lib/ui/currentRoute";
 import { SplashScreenController } from "../components/splash";
 import AppAlertProvider from "../components/AppAlertProvider";
 import OfflineBanner from "../components/OfflineBanner";
@@ -24,6 +26,7 @@ export default function Root() {
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <ThemeProvider>
+        <CurrentRouteTracker />
         <ThemeStatusBar />
         <ThemedYoooShell>
           <SessionProvider>
@@ -43,6 +46,21 @@ export default function Root() {
 function ThemedYoooShell({ children }: { children: React.ReactNode }) {
   const { colorScheme } = useTheme();
   return <YoooProvider theme={colorScheme}>{children}</YoooProvider>;
+}
+
+/**
+ * Publishes the active route to module state so non-React callers (the axios
+ * interceptors) can tell whether the login screen is already in front before
+ * redirecting. Without this, every failing request while logged out fired
+ * another `router.replace`, remounting login over and over until React threw
+ * "Maximum update depth exceeded".
+ */
+function CurrentRouteTracker() {
+  const pathname = usePathname();
+  useEffect(() => {
+    setCurrentRoutePath(pathname);
+  }, [pathname]);
+  return null;
 }
 
 function ThemedToaster() {

@@ -7,6 +7,7 @@ import { isJwtExpired } from "../utils";
 
 import { authToken, clearCache, saveUser, setAuthToken } from "./authToken";
 import { getClientContextHeaders, getMobileAuthHeaders } from "./mobileAuth";
+import { getCurrentRoutePath } from "@/lib/ui/currentRoute";
 import logger from "../logger";
 
 function createApiInstance(authenticate: boolean) {
@@ -64,7 +65,7 @@ function createApiInstance(authenticate: boolean) {
             if (refreshed) {
               c.headers.Authorization = "Bearer " + refreshed;
             } else {
-              router.replace("/(auth)/login");
+              redirectToLogin();
               return Promise.reject(
                 new Error("Token expired and refresh failed"),
               );
@@ -77,7 +78,7 @@ function createApiInstance(authenticate: boolean) {
           if (refreshed) {
             c.headers.Authorization = "Bearer " + refreshed;
           } else {
-            router.replace("/(auth)/login");
+            redirectToLogin();
             return Promise.reject(
               new Error("No valid tokens available. Please log in."),
             );
@@ -126,7 +127,7 @@ function createApiInstance(authenticate: boolean) {
             errorMessage,
           );
           await clearCache();
-          router.replace("/(auth)/login");
+          redirectToLogin();
           return Promise.reject(error);
         }
 
@@ -138,7 +139,7 @@ function createApiInstance(authenticate: boolean) {
             originalRequest.headers.Authorization = "Bearer " + refreshed;
             return config(originalRequest);
           } else {
-            router.replace("/(auth)/login");
+            redirectToLogin();
             return Promise.reject(error);
           }
         }
@@ -162,6 +163,27 @@ const api = (authenticate: any) => (authenticate ? authedApi : publicApi);
 // Tracking ongoing refresh to prevent multiple simultaneous refresh calls
 let refreshTokenPromise: Promise<string | null> | null = null;
 
+// Every failing authenticated request used to fire its own
+// `router.replace("/(auth)/login")`. A burst of them (one dead token behind
+// several in-flight calls, or a focus-refetch cycle where the redirect
+// remounts the login screen, which refetches and fails again) chains
+// navigation state updates until React throws
+// "Maximum update depth exceeded". So: never redirect while the login screen
+// is already in front, and at most once per cooldown window.
+const LOGIN_REDIRECT_COOLDOWN_MS = 1500;
+let lastLoginRedirectAt = 0;
+
+function redirectToLogin(): void {
+  if (getCurrentRoutePath() === "/login") return;
+  const now = Date.now();
+  if (now - lastLoginRedirectAt < LOGIN_REDIRECT_COOLDOWN_MS) return;
+  lastLoginRedirectAt = now;
+  logger.warn("Session invalid, redirecting to login");
+  router.replace("/(auth)/login");
+}
+
+export { redirectToLogin };
+
 async function refreshAuthToken(): Promise<string | null> {
   // Return existing refresh promise if one is already in progress
   if (refreshTokenPromise) {
@@ -180,7 +202,7 @@ async function performTokenRefresh(): Promise<string | null> {
     const refreshToken = await authToken("refresh");
     if (!refreshToken || isJwtExpired(refreshToken)) {
       logger.warn("Refresh token is null or expired");
-      router.replace("/(auth)/login");
+      redirectToLogin();
       return null;
     }
 
@@ -258,7 +280,7 @@ async function performTokenRefresh(): Promise<string | null> {
 
     if (isFatal) {
       await clearCache();
-      router.replace("/(auth)/login");
+      redirectToLogin();
     } else {
       // Network/timeout/5xx - keep cached tokens so the next request can retry.
       logger.warn("Transient refresh failure, keeping cached tokens");
