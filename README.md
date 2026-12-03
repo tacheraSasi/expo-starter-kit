@@ -4,6 +4,16 @@ Batteries-included Expo (SDK 56) starter with **no backend required** - a
 built-in mock API simulates auth, OTP, uploads, and paginated
 lists with realistic latency, persisting to on-device storage.
 
+## Screenshots
+
+| Login | Overview | Expenses | Settings |
+| ----- | -------- | -------- | -------- |
+| ![Login](screenshots/login.png) | ![Overview](screenshots/home.png) | ![Expenses](screenshots/expenses.png) | ![Settings](screenshots/settings.png) |
+
+| Overview (dark) | Settings (dark) |
+| --------------- | --------------- |
+| ![Overview dark](screenshots/home-dark.png) | ![Settings dark](screenshots/settings-dark.png) |
+
 ## Quick start
 
 ```sh

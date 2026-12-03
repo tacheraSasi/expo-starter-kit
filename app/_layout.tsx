@@ -85,6 +85,11 @@ function RootNavigator() {
     <Stack
       screenOptions={{
         headerShown: false,
+        // Native-stack screens resolve the status bar themselves (RNSScreen
+        // `preferredStatusBarStyle`); the root `expo-status-bar` never reaches
+        // them. Bind it to the app theme so a dark app never gets dark
+        // (unreadable) status bar content while the OS is still light.
+        statusBarStyle: theme.statusBarStyle,
         contentStyle: { backgroundColor: theme.background },
       }}
     >

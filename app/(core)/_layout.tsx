@@ -1,8 +1,13 @@
 import { Stack } from "expo-router";
 import { View, StyleSheet } from "react-native";
+import { useCurrentTheme } from "@/context/CentralTheme";
 
 export default function AppLayout() {
-  const screenOptions = { headerShown: false };
+  const theme = useCurrentTheme();
+  const screenOptions = {
+    headerShown: false,
+    statusBarStyle: theme.statusBarStyle,
+  };
 
   return (
     <View style={styles.container}>

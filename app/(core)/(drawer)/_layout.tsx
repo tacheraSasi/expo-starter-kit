@@ -162,7 +162,12 @@ export default function Layout() {
           drawerType: "front",
           overlayColor: "rgba(0,0,0,0.4)",
         }}
-      />
+      >
+        {/* Newer expo-router versions no longer infer Drawer screens from the
+            file system - without this the navigator renders nothing and the
+            app shows a blank page after sign-in. */}
+        <Drawer.Screen name="(tabs)" />
+      </Drawer>
     </GestureHandlerRootView>
   );
 }
