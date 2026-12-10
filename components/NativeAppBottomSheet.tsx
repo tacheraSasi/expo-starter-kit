@@ -201,7 +201,13 @@ const NativeAppBottomSheet = forwardRef<BottomSheetModal, AppBottomSheetProps>(
         enablePanDownToClose
         enableDynamicSizing={isDynamic}
         onClose={handleClose}
-        backgroundStyle={{ backgroundColor: bgColor }}
+        // Android/web need the themed container color explicitly. On iOS,
+        // omit it so SwiftUI keeps its default Liquid Glass sheet material
+        // instead of a flat presentationBackground color; ThemeProvider's
+        // Appearance.setColorScheme renders that glass in the app theme.
+        backgroundStyle={
+          Platform.OS === "ios" ? undefined : { backgroundColor: bgColor }
+        }
       >
         <View style={{ flex: 1 }}>
           <View style={styles.header}>
